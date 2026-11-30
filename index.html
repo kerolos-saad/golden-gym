@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0A0A0C" />
+    <title>GOLDEN GYM | نظام إدارة الجيم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Cairo", "sans-serif"] },
+            colors: {
+              obsidian: "#0A0A0C",
+              card: "#141418",
+              cardHover: "#1C1C22",
+              gold: { 400: "#FACC15", 500: "#EAB308", 600: "#CA8A04" },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #0a0a0c;
+        color: #f8fafc;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .gold-gradient {
+        background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
+      }
+      .gold-glow {
+        box-shadow: 0 4px 20px -2px rgba(234, 179, 8, 0.25);
+      }
+      .glass-nav {
+        background: rgba(20, 20, 24, 0.92);
+        backdrop-filter: blur(12px);
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-fade {
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+      .spinner {
+        border: 3px solid rgba(250, 204, 21, 0.2);
+        border-top-color: #facc15;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen pb-24 select-none">
+    <!-- شاشة التحميل -->
+    <div
+      id="loadingOverlay"
+      class="fixed inset-0 z-50 bg-obsidian flex flex-col items-center justify-center gap-3"
+    >
+      <div class="spinner"></div>
+      <p class="text-sm font-bold text-gold-400">
+        جاري تحميل بيانات GOLDEN GYM...
+      </p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast"
+      class="fixed top-4 left-4 right-4 z-50 hidden transition-all duration-300 transform -translate-y-4 opacity-0"
+    >
+      <div
+        id="toastContent"
+        class="max-w-md mx-auto rounded-2xl p-4 shadow-2xl border flex items-center gap-3 font-bold text-sm"
+      ></div>
+    </div>
+
+    <!-- Header & Stats -->
+    <header
+      class="bg-card border-b border-zinc-800/80 pt-5 pb-4 px-4 sticky top-0 z-30"
+    >
+      <div class="max-w-md mx-auto">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div
+              class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-obsidian font-black text-lg gold-glow"
+            >
+              GG
+            </div>
+            <div>
+              <h1
+                class="text-lg font-black tracking-wide text-gold-400 leading-tight"
+              >
+                GOLDEN GYM
+              </h1>
+              <p
+                class="text-[11px] text-zinc-400 font-semibold"
+                id="currentDateDisplay"
+              >
+                نظام تسجيل الدخول الذكي
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="refreshData()"
+            class="bg-zinc-900 border border-zinc-800 active:scale-95 transition px-3 py-1.5 rounded-xl text-xs font-bold text-zinc-300 flex items-center gap-1.5"
+          >
+            <span
+              class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+            ></span>
+            تحديث
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div
+            class="bg-obsidian/90 border border-zinc-800/90 rounded-2xl p-2.5 text-center"
+          >
+            <p class="text-[11px] text-zinc-400 font-semibold">
+              إجمالي المشتركين
+            </p>
+            <p id="statTotal" class="text-xl font-black text-white mt-0.5">0</p>
+          </div>
+          <div
+            class="bg-obsidian/90 border border-zinc-800/90 rounded-2xl p-2.5 text-center"
+          >
+            <p class="text-[11px] text-zinc-400 font-semibold">حضور اليوم</p>
+            <p id="statToday" class="text-xl font-black text-gold-400 mt-0.5">
+              0
+            </p>
+          </div>
+          <div
+            class="bg-obsidian/90 border border-zinc-800/90 rounded-2xl p-2.5 text-center"
+          >
+            <p class="text-[11px] text-zinc-400 font-semibold">اشتراك ساري</p>
+            <p
+              id="statActive"
+              class="text-xl font-black text-emerald-400 mt-0.5"
+            >
+              0
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-md mx-auto px-4 pt-5">
+      <!-- TAB 1: تسجيل الحضور -->
+      <section id="tab-checkin" class="space-y-4 animate-fade">
+        <div class="bg-card border border-zinc-800 rounded-3xl p-4 shadow-lg">
+          <label class="block text-sm font-bold text-zinc-200 mb-2"
+            >ابحث باسم المشترك (ثلاثي):</label
+          >
+          <div class="relative">
+            <input
+              type="text"
+              id="quickSearchInput"
+              oninput="handleQuickSearch(this.value)"
+              placeholder="اكتب الاسم هنا... (مثال: أحمد محمد)"
+              autocomplete="off"
+              class="w-full bg-obsidian border-2 border-zinc-800 focus:border-gold-500 rounded-2xl py-3.5 px-4 text-base font-bold text-white placeholder-zinc-500 outline-none transition"
+            />
+            <button
+              id="clearSearchBtn"
+              onclick="clearQuickSearch()"
+              class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white bg-zinc-800 w-7 h-7 rounded-full text-xs font-bold"
+            >
+              ✕
+            </button>
+          </div>
+          <div
+            id="suggestionsBox"
+            class="hidden mt-2 bg-obsidian border border-zinc-800 rounded-2xl overflow-hidden divide-y divide-zinc-800/70 max-h-64 overflow-y-auto"
+          ></div>
+        </div>
+
+        <div id="selectedMemberCard" class="hidden animate-fade"></div>
+
+        <div
+          id="emptyCheckinHint"
+          class="text-center py-10 px-4 border border-dashed border-zinc-800/80 rounded-3xl"
+        >
+          <div
+            class="w-14 h-14 rounded-2xl bg-zinc-900 mx-auto flex items-center justify-center text-2xl mb-3"
+          >
+            🏋️‍♂️
+          </div>
+          <h3 class="font-bold text-zinc-200 text-base">جاهز لتسجيل الدخول</h3>
+          <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
+            اكتب أول حرفين من اسم المشترك في خانة البحث أعلاه لعرض بيانات
+            اشتراكه وتسجيل حضوره.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 2: المشتركين -->
+      <section id="tab-members" class="hidden space-y-4 animate-fade">
+        <div class="bg-card border border-zinc-800 rounded-3xl p-3.5 space-y-3">
+          <input
+            type="text"
+            id="directorySearchInput"
+            oninput="resetAndRenderDirectory()"
+            placeholder="بحث سريع في القائمة بالاسم أو الهاتف..."
+            class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl py-2.5 px-3.5 text-sm font-semibold text-white placeholder-zinc-500 outline-none"
+          />
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              onclick="setDirectoryFilter('all')"
+              id="filter-all"
+              class="filter-btn py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian transition"
+            >
+              الكل
+            </button>
+            <button
+              onclick="setDirectoryFilter('active')"
+              id="filter-active"
+              class="filter-btn py-2 rounded-xl text-xs font-bold bg-obsidian text-zinc-400 border border-zinc-800 transition"
+            >
+              الساريين
+            </button>
+            <button
+              onclick="setDirectoryFilter('expired')"
+              id="filter-expired"
+              class="filter-btn py-2 rounded-xl text-xs font-bold bg-obsidian text-zinc-400 border border-zinc-800 transition"
+            >
+              المنتهيين
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-1">
+          <span id="directoryCountLabel" class="text-xs font-bold text-zinc-400"
+            >عرض 0 من 0 مشترك</span
+          >
+          <span class="text-[11px] text-gold-400 font-semibold"
+            >أداء سريع ⚡</span
+          >
+        </div>
+
+        <div id="membersListContainer" class="space-y-2.5"></div>
+
+        <button
+          id="loadMoreBtn"
+          onclick="loadMoreMembers()"
+          class="hidden w-full py-3.5 rounded-2xl bg-card hover:bg-cardHover border border-zinc-700 text-gold-400 font-bold text-sm transition active:scale-98"
+        >
+          عرض المزيد (+20 مشترك)
+        </button>
+      </section>
+
+      <!-- TAB 3: إضافة مشترك -->
+      <section id="tab-add" class="hidden animate-fade">
+        <div class="bg-card border border-zinc-800 rounded-3xl p-5 space-y-4">
+          <div class="border-b border-zinc-800 pb-3">
+            <h2 class="text-base font-black text-gold-400">إضافة مشترك جديد</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              يتم احتساب تاريخ الانتهاء تلقائياً بعد 30 يوماً
+            </p>
+          </div>
+
+          <form
+            id="addMemberForm"
+            onsubmit="handleAddMember(event)"
+            class="space-y-4"
+          >
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5"
+                >الاسم ثلاثي <span class="text-rose-500">*</span></label
+              >
+              <input
+                type="text"
+                id="newName"
+                required
+                placeholder="مثال: محمود أحمد إبراهيم"
+                class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl p-3 text-sm font-bold text-white outline-none"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5"
+                >رقم الهاتف (اختياري)</label
+              >
+              <input
+                type="tel"
+                id="newPhone"
+                placeholder="010xxxxxxxx"
+                class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl p-3 text-sm font-bold text-white outline-none"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 mb-1.5"
+                >تاريخ بداية الاشتراك</label
+              >
+              <input
+                type="date"
+                id="newStartDate"
+                required
+                class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl p-3 text-sm font-bold text-white outline-none"
+              />
+            </div>
+
+            <div
+              class="bg-obsidian/80 border border-zinc-800/80 rounded-xl p-3 flex items-center justify-between"
+            >
+              <span class="text-xs text-zinc-400 font-semibold"
+                >تاريخ الانتهاء المتوقع:</span
+              >
+              <span
+                id="previewEndDate"
+                class="text-xs font-black text-emerald-400"
+                >--/--/----</span
+              >
+            </div>
+
+            <button
+              type="submit"
+              id="saveMemberBtn"
+              class="w-full py-3.5 rounded-2xl gold-gradient text-obsidian font-black text-sm gold-glow active:scale-98 transition"
+            >
+              حفظ المشترك وتفعيل الاشتراك
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav
+      class="fixed bottom-0 left-0 right-0 glass-nav border-t border-zinc-800/90 z-40"
+    >
+      <div class="max-w-md mx-auto grid grid-cols-3 py-2 px-2">
+        <button
+          onclick="switchTab('checkin')"
+          id="nav-checkin"
+          class="nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-gold-400 font-bold"
+        >
+          <span class="text-lg">✅</span>
+          <span class="text-[11px] mt-0.5">تسجيل الحضور</span>
+        </button>
+        <button
+          onclick="switchTab('members')"
+          id="nav-members"
+          class="nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 font-semibold"
+        >
+          <span class="text-lg">👥</span>
+          <span class="text-[11px] mt-0.5" id="navMembersLabel">المشتركين</span>
+        </button>
+        <button
+          onclick="switchTab('add')"
+          id="nav-add"
+          class="nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 font-semibold"
+        >
+          <span class="text-lg">➕</span>
+          <span class="text-[11px] mt-0.5">مشترك جديد</span>
+        </button>
+      </div>
+    </nav>
+
+    <script>
+      // ========================================================
+      // ضع رابط الـ Web App URL الخاص بك هنا بين علامتي التنصيص
+      // ========================================================
+      const API_URL =
+        "https://script.google.com/macros/s/AKfycbykczOqUJaKUz6ISjUUpiNPSjcGHPh203Icxp74h8Q7NjTb8isjXRLAforl4CmHIE0z/exec";
+
+      let members = [];
+      let todayAttendanceIds = new Set();
+      let todayStr = new Date().toISOString().split("T")[0];
+
+      let currentFilter = "all";
+      let visibleCount = 20;
+      const PAGE_SIZE = 20;
+
+      // دالة موحدة للتواصل مع Google Apps Script API
+      async function callApi(payload) {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        return await response.json();
+      }
+
+      window.onload = () => {
+        document.getElementById("newStartDate").value = todayStr;
+        updatePreviewEndDate(todayStr);
+        document
+          .getElementById("newStartDate")
+          .addEventListener("change", (e) =>
+            updatePreviewEndDate(e.target.value),
+          );
+        refreshData();
+      };
+
+      async function refreshData() {
+        document.getElementById("loadingOverlay").classList.remove("hidden");
+        try {
+          const res = await callApi({ action: "getInitialData" });
+          if (res.success) {
+            members = res.members || [];
+            todayAttendanceIds = new Set(res.todayAttendanceIds || []);
+            todayStr = res.todayStr || todayStr;
+            document.getElementById("currentDateDisplay").textContent =
+              `تاريخ اليوم: ${todayStr}`;
+            updateStats();
+            resetAndRenderDirectory();
+          } else {
+            showToast("فشل في جلب البيانات من السيرفر", "error");
+          }
+        } catch (err) {
+          showToast(
+            "تأكد من وضع رابط API_URL الصحيح واتصالك بالإنترنت",
+            "error",
+          );
+        } finally {
+          document.getElementById("loadingOverlay").classList.add("hidden");
+        }
+      }
+
+      function getMemberStatus(endDateStr) {
+        const today = new Date(todayStr);
+        const end = new Date(endDateStr);
+        const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+        return { isActive: diffDays >= 0, daysLeft: diffDays };
+      }
+
+      function updateStats() {
+        const activeCount = members.filter(
+          (m) => getMemberStatus(m.endDate).isActive,
+        ).length;
+        document.getElementById("statTotal").textContent = members.length;
+        document.getElementById("statToday").textContent =
+          todayAttendanceIds.size;
+        document.getElementById("statActive").textContent = activeCount;
+        document.getElementById("navMembersLabel").textContent =
+          `المشتركين (${members.length})`;
+      }
+
+      function switchTab(tab) {
+        ["checkin", "members", "add"].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.add("hidden");
+          const navBtn = document.getElementById(`nav-${t}`);
+          navBtn.classList.remove("text-gold-400", "font-bold");
+          navBtn.classList.add("text-zinc-400", "font-semibold");
+        });
+        document.getElementById(`tab-${tab}`).classList.remove("hidden");
+        const activeNav = document.getElementById(`nav-${tab}`);
+        activeNav.classList.remove("text-zinc-400", "font-semibold");
+        activeNav.classList.add("text-gold-400", "font-bold");
+
+        if (tab === "members") resetAndRenderDirectory();
+      }
+
+      function handleQuickSearch(query) {
+        const q = query.trim();
+        const box = document.getElementById("suggestionsBox");
+        const clearBtn = document.getElementById("clearSearchBtn");
+
+        if (!q) {
+          box.classList.add("hidden");
+          clearBtn.classList.add("hidden");
+          return;
+        }
+        clearBtn.classList.remove("hidden");
+
+        const matches = members
+          .filter((m) => m.name.includes(q) || m.phone.includes(q))
+          .slice(0, 8);
+        if (matches.length === 0) {
+          box.innerHTML = `<div class="p-3.5 text-center text-xs text-zinc-400 font-semibold">لا يوجد مشترك بهذا الاسم</div>`;
+        } else {
+          box.innerHTML = matches
+            .map((m) => {
+              const st = getMemberStatus(m.endDate);
+              const badge = st.isActive
+                ? `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-bold">ساري</span>`
+                : `<span class="text-[10px] bg-rose-500/15 text-rose-400 px-2 py-0.5 rounded-full font-bold">منتهي</span>`;
+              return `
+            <button onclick="selectMember('${m.id}')" class="w-full text-right p-3 hover:bg-zinc-900 flex items-center justify-between transition">
+              <div>
+                <p class="text-sm font-bold text-white">${m.name}</p>
+                <p class="text-[11px] text-zinc-400">${m.phone || "بدون هاتف"}</p>
+              </div>
+              ${badge}
+            </button>
+          `;
+            })
+            .join("");
+        }
+        box.classList.remove("hidden");
+      }
+
+      function clearQuickSearch() {
+        document.getElementById("quickSearchInput").value = "";
+        document.getElementById("suggestionsBox").classList.add("hidden");
+        document.getElementById("clearSearchBtn").classList.add("hidden");
+        document.getElementById("selectedMemberCard").classList.add("hidden");
+        document.getElementById("emptyCheckinHint").classList.remove("hidden");
+      }
+
+      function selectMember(id) {
+        const m = members.find((x) => x.id === id);
+        if (!m) return;
+
+        document.getElementById("suggestionsBox").classList.add("hidden");
+        document.getElementById("emptyCheckinHint").classList.add("hidden");
+        document.getElementById("quickSearchInput").value = m.name;
+
+        const st = getMemberStatus(m.endDate);
+        const alreadyCheckedIn = todayAttendanceIds.has(m.id);
+
+        const card = document.getElementById("selectedMemberCard");
+        card.innerHTML = `
+        <div class="bg-card border-2 ${st.isActive ? "border-emerald-500/40" : "border-rose-500/40"} rounded-3xl p-5 space-y-4 shadow-xl">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-zinc-400">كود #${m.id}</span>
+              <h3 class="text-lg font-black text-white mt-0.5">${m.name}</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">${m.phone || ""}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-black ${st.isActive ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
+              ${st.isActive ? `ساري (باقي ${st.daysLeft} يوم)` : `منتهي منذ ${Math.abs(st.daysLeft)} يوم`}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 bg-obsidian p-3 rounded-2xl border border-zinc-800/80 text-xs">
+            <div>
+              <p class="text-zinc-500 font-semibold">تاريخ الاشتراك</p>
+              <p class="font-bold text-zinc-200 mt-0.5">${m.startDate}</p>
+            </div>
+            <div>
+              <p class="text-zinc-500 font-semibold">تاريخ الانتهاء</p>
+              <p class="font-bold ${st.isActive ? "text-emerald-400" : "text-rose-400"} mt-0.5">${m.endDate}</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            ${
+              st.isActive
+                ? `
+              <button id="checkinActionBtn" onclick="confirmCheckin('${m.id}', '${m.name}')" class="w-full py-3.5 rounded-2xl ${alreadyCheckedIn ? "bg-zinc-800 text-amber-400 border border-amber-500/30" : "bg-emerald-500 hover:bg-emerald-400 text-obsidian"} font-black text-sm transition active:scale-98">
+                ${alreadyCheckedIn ? "⚠️ تم تسجيل حضوره اليوم بالفعل" : "✅ تسجيل حضور اليوم"}
+              </button>
+            `
+                : `
+              <button id="renewActionBtn" onclick="renewSubscription('${m.id}')" class="w-full py-3.5 rounded-2xl gold-gradient text-obsidian font-black text-sm gold-glow transition active:scale-98">
+                🔄 تجديد الاشتراك الآن (30 يوم)
+              </button>
+            `
+            }
+          </div>
+        </div>
+      `;
+        card.classList.remove("hidden");
+      }
+
+      async function confirmCheckin(id, name) {
+        if (todayAttendanceIds.has(id)) {
+          showToast(
+            "تنبيه: هذا المشترك تم تسجيل حضوره اليوم بالفعل!",
+            "warning",
+          );
+          return;
+        }
+
+        const btn = document.getElementById("checkinActionBtn");
+        btn.disabled = true;
+        btn.textContent = "جاري التسجيل...";
+
+        try {
+          const res = await callApi({
+            action: "recordAttendance",
+            memberId: id,
+            memberName: name,
+          });
+          if (res.success) {
+            todayAttendanceIds.add(id);
+            updateStats();
+            selectMember(id);
+            showToast(`تم تسجيل حضور ${name} بنجاح (${res.time})`, "success");
+          } else {
+            todayAttendanceIds.add(id);
+            selectMember(id);
+            showToast(res.message, "warning");
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "✅ تسجيل حضور اليوم";
+          showToast("فشل الاتصال بالسيرفر، حاول مرة أخرى", "error");
+        }
+      }
+
+      async function renewSubscription(id) {
+        const btn = document.getElementById("renewActionBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "جاري التجديد...";
+        }
+
+        try {
+          const res = await callApi({
+            action: "renewSubscription",
+            memberId: id,
+          });
+          if (res.success) {
+            const m = members.find((x) => x.id === id);
+            if (m) {
+              m.startDate = res.startDate;
+              m.endDate = res.endDate;
+            }
+            updateStats();
+            selectMember(id);
+            resetAndRenderDirectory();
+            showToast("تم تجديد الاشتراك لمدة 30 يوماً بنجاح!", "success");
+          } else {
+            showToast(res.message || "حدث خطأ", "error");
+          }
+        } catch (err) {
+          showToast("فشل التجديد، تحقق من الإنترنت", "error");
+        }
+      }
+
+      function setDirectoryFilter(filter) {
+        currentFilter = filter;
+        ["all", "active", "expired"].forEach((f) => {
+          const btn = document.getElementById(`filter-${f}`);
+          if (f === filter) {
+            btn.className =
+              "filter-btn py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian transition";
+          } else {
+            btn.className =
+              "filter-btn py-2 rounded-xl text-xs font-bold bg-obsidian text-zinc-400 border border-zinc-800 transition";
+          }
+        });
+        resetAndRenderDirectory();
+      }
+
+      function resetAndRenderDirectory() {
+        visibleCount = PAGE_SIZE;
+        renderDirectory();
+      }
+
+      function loadMoreMembers() {
+        visibleCount += PAGE_SIZE;
+        renderDirectory();
+      }
+
+      function renderDirectory() {
+        const q = document.getElementById("directorySearchInput").value.trim();
+        const filtered = members.filter((m) => {
+          const st = getMemberStatus(m.endDate);
+          if (currentFilter === "active" && !st.isActive) return false;
+          if (currentFilter === "expired" && st.isActive) return false;
+          if (q && !m.name.includes(q) && !m.phone.includes(q)) return false;
+          return true;
+        });
+
+        const slice = filtered.slice(0, visibleCount);
+        document.getElementById("directoryCountLabel").textContent =
+          `عرض ${slice.length} من ${filtered.length} مشترك`;
+
+        const container = document.getElementById("membersListContainer");
+        if (slice.length === 0) {
+          container.innerHTML = `<div class="text-center py-8 text-xs text-zinc-500 font-bold">لا توجد نتائج مطابقة</div>`;
+        } else {
+          container.innerHTML = slice
+            .map((m) => {
+              const st = getMemberStatus(m.endDate);
+              return `
+            <div class="bg-card border border-zinc-800/90 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold text-zinc-500">#${m.id}</span>
+                  <h4 class="text-sm font-bold text-white">${m.name}</h4>
+                </div>
+                <p class="text-[11px] text-zinc-400 mt-1">ينتهي: <span class="${st.isActive ? "text-emerald-400" : "text-rose-400"} font-bold">${m.endDate}</span></p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${
+                  !st.isActive
+                    ? `
+                  <button onclick="renewSubscription('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-gold-500/15 text-gold-400 border border-gold-500/30 text-[11px] font-bold">تجديد</button>
+                `
+                    : `
+                  <span class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-400 text-[11px] font-bold">ساري</span>
+                `
+                }
+              </div>
+            </div>
+          `;
+            })
+            .join("");
+        }
+
+        const loadMoreBtn = document.getElementById("loadMoreBtn");
+        if (visibleCount < filtered.length) {
+          loadMoreBtn.classList.remove("hidden");
+        } else {
+          loadMoreBtn.classList.add("hidden");
+        }
+      }
+
+      function updatePreviewEndDate(startStr) {
+        if (!startStr) return;
+        const d = new Date(startStr);
+        d.setDate(d.getDate() + 30);
+        document.getElementById("previewEndDate").textContent = d
+          .toISOString()
+          .split("T")[0];
+      }
+
+      async function handleAddMember(e) {
+        e.preventDefault();
+        const name = document.getElementById("newName").value.trim();
+        const phone = document.getElementById("newPhone").value.trim();
+        const startDate = document.getElementById("newStartDate").value;
+
+        if (name.split(" ").length < 2) {
+          showToast("يفضل إدخال الاسم ثنائي أو ثلاثي لتجنب التشابه", "warning");
+        }
+
+        const btn = document.getElementById("saveMemberBtn");
+        btn.disabled = true;
+        btn.textContent = "جاري الحفظ...";
+
+        try {
+          const res = await callApi({
+            action: "addNewMember",
+            name,
+            phone,
+            startDate,
+          });
+          if (res.success) {
+            members.unshift(res.member);
+            updateStats();
+            document.getElementById("addMemberForm").reset();
+            document.getElementById("newStartDate").value = todayStr;
+            updatePreviewEndDate(todayStr);
+            showToast(`تمت إضافة ${name} بنجاح!`, "success");
+            switchTab("checkin");
+            selectMember(res.member.id);
+          }
+        } catch (err) {
+          showToast("حدث خطأ أثناء الحفظ", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "حفظ المشترك وتفعيل الاشتراك";
+        }
+      }
+
+      function showToast(msg, type = "success") {
+        const toast = document.getElementById("toast");
+        const content = document.getElementById("toastContent");
+        const styles = {
+          success: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
+          warning: "bg-amber-950/95 border-amber-500/50 text-amber-200",
+          error: "bg-rose-950/95 border-rose-500/50 text-rose-200",
+        };
+        const icons = { success: "✅", warning: "⚠️", error: "❌" };
+
+        content.className = `max-w-md mx-auto rounded-2xl p-4 shadow-2xl border flex items-center gap-3 font-bold text-sm ${styles[type]}`;
+        content.innerHTML = `<span class="text-lg">${icons[type]}</span><span>${msg}</span>`;
+
+        toast.classList.remove("hidden");
+        setTimeout(() => {
+          toast.classList.remove("-translate-y-4", "opacity-0");
+        }, 10);
+
+        setTimeout(() => {
+          toast.classList.add("-translate-y-4", "opacity-0");
+          setTimeout(() => toast.classList.add("hidden"), 300);
+        }, 3200);
+      }
+    </script>
+  </body>
+</html>
